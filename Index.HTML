@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gangsters Life / Mafia Life</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background:#111; color:#fff; }
+  h1,h2 { text-align:center; }
+  #menu, #chooseMode, #chooseFamily, #game, #loadScreen { display:none; padding:10px; }
+  button { margin:5px; padding:10px 20px; font-size:16px; }
+  .grid { display:grid; grid-template-columns: repeat(6, 1fr); grid-gap:2px; margin:10px auto; max-width:360px; }
+  .tile { width:50px; height:50px; background:#555; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; }
+  .Versetti { background:green; }
+  .Luciano { background:red; }
+  .Corleone { background:blue; }
+  .Capone { background:orange; }
+  .Grove { background:green; }
+  .Ballers { background:purple; }
+  .Vagos { background:orange; }
+  .LostMC { background:red; }
+  .playerTile { border:2px solid yellow; }
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>Gangsters Life</h1>
+  <button onclick="chooseMode()">Play Game</button>
+  <button onclick="loadGameScreen()">Load Game</button>
+</div>
+
+<div id="chooseMode">
+  <h2>Choose Game Mode</h2>
+  <button onclick="chooseFamilyMode('Mafia Life')">Mafia Life</button>
+  <button onclick="startGangLife()">Gang Life</button>
+</div>
+
+<div id="chooseFamily">
+  <h2>Choose Mafia Family</h2>
+  <button onclick="startMafia('Versetti')">Versetti</button>
+  <button onclick="startMafia('Luciano')">Luciano</button>
+  <button onclick="startMafia('Corleone')">Corleone</button>
+  <button onclick="startMafia('Capone')">Capone</button>
+</div>
+
+<div id="game">
+  <h2 id="modeTitle">Game</h2>
+  <div id="districts" class="grid"></div>
+  <div id="info"></div>
+  <button onclick="saveGame()">Save Game</button>
+  <button onclick="returnToMenu()">Main Menu</button>
+</div>
+
+<div id="loadScreen">
+  <h2>Load Game</h2>
+  <div id="saveSlots"></div>
+  <button onclick="returnToMenu()">Back</button>
+</div>
+
+<script>
+// ---- Game State ----
+const TOTAL_DISTRICTS = 30;
+let gameState = {
+  mode: '',
+  playerFamily: '',
+  districts: [],
+  crew: [],
+  money: 10000,
+  respect: 0,
+  heat: 0
+};
+
+// Show main menu
+document.getElementById('menu').style.display = 'block';
+
+function chooseMode(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('chooseMode').style.display='block';
+}
+
+function chooseFamilyMode(mode){
+  gameState.mode = mode;
+  document.getElementById('chooseMode').style.display='none';
+  document.getElementById('chooseFamily').style.display='block';
+}
+
+function startMafia(family){
+  gameState.playerFamily = family;
+  initDistrictsMafia();
+  initCrew();
+  document.getElementById('chooseFamily').style.display='none';
+  showGame();
+}
+
+function startGangLife(){
+  gameState.mode='Gang Life';
+  gameState.playerFamily='Grove';
+  initDistrictsGang();
+  initCrew();
+  document.getElementById('chooseMode').style.display='none';
+  showGame();
+}
+
+// ---- Districts ----
+function initDistrictsMafia(){
+  gameState.districts = [];
+  const families = ['Versetti','Luciano','Corleone','Capone'];
+  for(let i=0;i<TOTAL_DISTRICTS;i++){
+    let owner = '';
+    if(i<3) owner=gameState.playerFamily;
+    else if(i<6) owner='Luciano';
+    else if(i<9) owner='Corleone';
+    else if(i<12) owner='Capone';
+    else owner='';
+    gameState.districts.push({id:i, owner:owner, capo:null, soldiers:0});
+  }
+}
+
+function initDistrictsGang(){
+  gameState.districts = [];
+  const gangs = ['Grove','Ballers','Vagos','LostMC'];
+  for(let i=0;i<TOTAL_DISTRICTS;i++){
+    let owner='';
+    if(i<3) owner='Grove';
+    else if(i<6) owner='Ballers';
+    else if(i<9) owner='Vagos';
+    else if(i<12) owner='LostMC';
+    else owner='';
+    gameState.districts.push({id:i, owner:owner, capo:null, soldiers:0});
+  }
+}
+
+// ---- Crew ----
+function initCrew(){
+  gameState.crew = [
+    {name:'Player Boss', rank:'Boss', weapon:null, vehicle:null, loyalty:100}
+  ];
+}
+
+// ---- Game Display ----
+function showGame(){
+  document.getElementById('game').style.display='block';
+  document.getElementById('modeTitle').innerText=gameState.mode+' - '+gameState.playerFamily;
+  renderDistricts();
+  updateInfo();
+}
+
+function renderDistricts(){
+  const grid=document.getElementById('districts');
+  grid.innerHTML='';
+  gameState.districts.forEach(d=>{
+    const tile=document.createElement('div');
+    tile.className='tile';
+    if(d.owner) tile.classList.add(d.owner);
+    if(d.owner===gameState.playerFamily) tile.classList.add('playerTile');
+    tile.innerText=d.id;
+    tile.onclick=()=>districtClicked(d.id);
+    grid.appendChild(tile);
+  });
+}
+
+function districtClicked(id){
+  let d=gameState.districts[id];
+  let action=prompt(`District ${id} owned by ${d.owner || 'Neutral'}.\nAssign Capo? Enter number of soldiers:`);
+  let soldiers=parseInt(action);
+  if(!isNaN(soldiers)){
+    d.capo='Capo';
+    d.soldiers=soldiers;
+    updateInfo();
+    renderDistricts();
+  }
+}
+
+// ---- Info ----
+function updateInfo(){
+  document.getElementById('info').innerHTML=
+    `Money: $${gameState.money} | Respect: ${gameState.respect} | Heat: ${gameState.heat}`;
+}
+
+// ---- Save/Load ----
+function saveGame(){
+  for(let i=1;i<=4;i++){
+    if(!localStorage.getItem('save'+i)){
+      localStorage.setItem('save'+i, JSON.stringify(gameState));
+      alert('Game saved in slot '+i);
+      return;
+    }
+  }
+  let overwrite=prompt('All slots full. Overwrite slot 1? yes/no');
+  if(overwrite==='yes'){
+    localStorage.setItem('save1', JSON.stringify(gameState));
+    alert('Slot 1 overwritten.');
+  }
+}
+
+function loadGameScreen(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('loadScreen').style.display='block';
+  const slots=document.getElementById('saveSlots');
+  slots.innerHTML='';
+  for(let i=1;i<=4;i++){
+    let data=localStorage.getItem('save'+i);
+    const btn=document.createElement('button');
+    btn.innerText=data ? `Slot ${i} - Loaded` : `Slot ${i} - Empty`;
+    btn.onclick=()=>{
+      if(data){
+        gameState=JSON.parse(data);
+        document.getElementById('loadScreen').style.display='none';
+        showGame();
+      } else alert('Empty slot');
+    }
+    slots.appendChild(btn);
+  }
+}
+
+// ---- Return to Menu ----
+function returnToMenu(){
+  document.getElementById('game').style.display='none';
+  document.getElementById('loadScreen').style.display='none';
+  document.getElementById('chooseFamily').style.display='none';
+  document.getElementById('chooseMode').style.display='none';
+  document.getElementById('menu').style.display='block';
+}
+</script>
+</body>
+</html>
